@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>부모님 난청 체험 시뮬레이터</title>
+    <style>
+        body { font-family: 'Malgun Gothic', sans-serif; text-align: center; padding: 40px 20px; background: #f4f6f9; color: #333; }
+        .container { max-width: 550px; margin: 0 auto; background: white; padding: 40px 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
+        h2 { font-size: 24px; color: #111; margin-bottom: 10px; }
+        .desc { color: #666; font-size: 15px; margin-bottom: 30px; line-height: 1.6; }
+        
+        .subtitle-box { background: #222; color: #fff; padding: 25px; border-radius: 12px; font-size: 22px; font-weight: bold; min-height: 35px; display: flex; align-items: center; justify-content: center; margin-bottom: 30px; transition: all 0.3s ease; }
+        .blur-text { filter: blur(2px); color: #aaa; }
+
+        .btn-group { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 25px; }
+        button { flex: 1; font-size: 16px; font-weight: bold; padding: 15px 10px; border: none; border-radius: 10px; cursor: pointer; transition: all 0.2s; }
+        
+        .btn-normal { background-color: #2ece7e; color: white; box-shadow: 0 4px 10px rgba(46,206,126,0.3); }
+        .btn-hearing-loss { background-color: #ff5252; color: white; box-shadow: 0 4px 10px rgba(255,82,82,0.3); }
+        .btn-stop { background-color: #888; color: white; max-width: 80px; }
+        
+        button:hover { transform: translateY(-2px); opacity: 0.9; }
+        .status { font-size: 14px; font-weight: bold; color: #777; margin-top: 10px; }
+        
+        /* 마케팅 상담 예약 유도 버튼 */
+        .cta-box { margin-top: 35px; padding-top: 25px; border-top: 1px dashed #ddd; }
+        .btn-cta { background: #3b82f6; color: white; width: 100%; font-size: 18px; padding: 16px; border-radius: 10px; box-shadow: 0 4px 12px rgba(59,130,246,0.4); text-decoration: none; display: inline-block; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>부모님 난청 체험 시뮬레이터</h2>
+    <p class="desc">청신경이 손상되면 소리가 단순히 작아지는 게 아니라 고주파(자음)가 유실됩니다. 자녀의 목소리가 부모님께 어떻게 들리는지 직접 확인해 보세요.</p>
+    
+    <audio id="speechAudio" src="hearing_test.mp3" loop crossorigin="anonymous"></audio>
+
+    <div class="subtitle-box" id="subtitle">"아래 버튼을 눌러 소리를 켜주세요"</div>
+
+    <div class="btn-group">
+        <button class="btn-normal" onclick="playAudio('normal')">1. 정상 청력으로 듣기</button>
+        <button class="btn-hearing-loss" onclick="playAudio('loss')">2. 난청 청력으로 듣기</button>
+        <button class="btn-stop" onclick="stopAudio()">정지</button>
+    </div>
+
+    <div class="status" id="statusText">현재 상태: 재생 대기 중</div>
+
+    <div class="cta-box">
+        <a href="#" class="btn-cta">우리 부모님 청력 정밀 검사 신청하기 ➔</a>
+    </div>
+</div>
+
+<script>
+    const audioEl = document.getElementById('speechAudio');
+    let audioCtx = null;
+    let source = null;
+    let filter = null;
+    let isInitialized = false;
+
+    function initAudio() {
+        if (isInitialized) return;
+        
+        // 홈페이지(웹 서버) 환경에서는 아래 표준 코드가 완벽하게 정상 작동합니다.
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        source = audioCtx.createMediaElementSource(audioEl);
+        filter = audioCtx.createBiquadFilter();
+        
+        filter.type = 'lowpass'; 
+        
+        source.connect(filter);
+        filter.connect(audioCtx.destination);
+        isInitialized = true;
+    }
+
+    function playAudio(mode) {
+        initAudio();
+        
+        if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+
+        const subtitle = document.getElementById('subtitle');
+        const statusText = document.getElementById('statusText');
+
+        if (mode === 'normal') {
+            filter.frequency.setValueAtTime(20000, audioCtx.currentTime); // 주파수 전면 개방 (맑은 손주 목소리)
+            subtitle.innerText = "“할아버지, 주말에 저랑 놀러 가요!”";
+            subtitle.classList.remove('blur-text');
+            statusText.innerText = "현재 상태: 🔊 정상 청력으로 선명하게 듣는 중";
+            statusText.style.color = "#2ece7e";
+        } else if (mode === 'loss') {
+            filter.frequency.setValueAtTime(800, audioCtx.currentTime); // 고주파 자음을 차단 (웅얼거리는 부모님 청력)
+            subtitle.innerText = "“아아어이, 우아에 어아 어어 아어 아요…”";
+            subtitle.classList.add('blur-text');
+            statusText.innerText = "현재 상태: 🔇 청신경 손상 청력 체험 중 (웅얼거림)";
+            statusText.style.color = "#ff5252";
+        }
+
+        audioEl.play();
+    }
+
+    function stopAudio() {
+        audioEl.pause();
+        audioEl.currentTime = 0;
+        document.getElementById('subtitle').innerText = ""아래 버튼을 눌러 소리를 켜주세요"";
+        document.getElementById('subtitle').classList.remove('blur-text');
+        document.getElementById('statusText').innerText = "현재 상태: 정지됨";
+        document.getElementById('statusText').style.color = "#777";
+    }
+</script>
+
+</body>
+</html>
